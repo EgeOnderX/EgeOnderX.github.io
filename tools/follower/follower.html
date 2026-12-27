@@ -1,167 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHub Follower Manager</title>
-    <!-- Üst klasörün üst klasöründeki style.css -->
-    <link rel="stylesheet" href="../../style.css">
-    <style>
-        .app-container {
-            max-width: 650px;
-            margin: 30px auto;
-        }
-        .top-bar {
-            display: flex;
-            justify-content: flex-end;
-            gap: 15px;
-            margin-bottom: 15px;
-        }
-        .top-bar-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-bottom: 12px;
-        }
-        input, select {
-            padding: 8px 12px;
-            background-color: #0d1117;
-            color: #c9d1d9;
-            border: 1px solid #30363d;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-        input:focus, select:focus {
-            outline: none;
-            border-color: #58a6ff;
-        }
-        .btn-group {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin: 15px 0;
-        }
-        .btn-opt1 {
-            background-color: #b22222;
-            color: #ffffff;
-            border: 1px solid #d9534f;
-        }
-        .btn-opt1:hover {
-            background-color: #8b0000;
-        }
-        .btn-opt2 {
-            background-color: #104e8b;
-            color: #ffffff;
-            border: 1px solid #0275d8;
-        }
-        .btn-opt2:hover {
-            background-color: #082e54;
-        }
-        .btn-action {
-            width: 100%;
-            padding: 12px;
-            background-color: #238636;
-            color: #ffffff;
-            border: 1px solid #2ea043;
-            font-size: 15px;
-        }
-        .btn-action:hover:not(:disabled) {
-            background-color: #2ea043;
-        }
-        .btn-action:disabled {
-            background-color: #21262d;
-            border-color: #30363d;
-            color: #484f58;
-            cursor: not-allowed;
-        }
-        .status-label {
-            font-size: 13px;
-            font-style: italic;
-            color: #8b949e;
-            min-height: 20px;
-            margin: 5px 0;
-        }
-        .user-list {
-            max-height: 220px;
-            overflow-y: auto;
-            background-color: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 6px;
-            padding: 8px;
-            margin-top: 10px;
-        }
-        .user-list li {
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 4px 8px;
-            border-bottom: 1px solid #21262d;
-        }
-        .user-list li:last-child {
-            border-bottom: none;
-        }
-
-        /* Light Theme Overrides */
-        body.light-theme {
-            background-color: #f5f5f5;
-            color: #000000;
-        }
-        body.light-theme .section-card {
-            background-color: #ffffff;
-            color: #000000;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-        body.light-theme h2 {
-            color: #0969da;
-        }
-        body.light-theme input,
-        body.light-theme select {
-            background-color: #ffffff;
-            color: #000000;
-            border-color: #d0d7de;
-        }
-        body.light-theme .user-list {
-            background-color: #ffffff;
-            border-color: #d0d7de;
-        }
-        body.light-theme .user-list li {
-            border-bottom-color: #f0f0f0;
-            color: #000000;
-        }
-        body.light-theme .status-label {
-            color: #57606a;
-        }
-        body.light-theme .btn-action:disabled {
-            background-color: #d0e3d4;
-            border-color: #d0e3d4;
-            color: #888888;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Follower Manager</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js"></script>
 </head>
 <body>
-
+<nav><a class="brand" href="../../index.html">Ege Önder</a><div class="links"><a href="../../index.html">Home</a><a href="../../fun.html">Fun</a><a href="../../tools.html" aria-current="page">Tools</a><a href="../../about.html">About</a></div></nav>
+<main>
+<h1>GitHub Follower Manager</h1>
 <div class="app-container">
-    <div class="top-bar">
-        <div class="top-bar-item">
-            <label id="lbl_lang" for="select_lang"></label>
-            <select id="select_lang">
-                <option value="English" selected>English</option>
-                <option value="Türkçe">Türkçe</option>
-                <option value="中文">中文</option>
-                <option value="Deutsch">Deutsch</option>
-            </select>
-        </div>
-        <div class="top-bar-item">
-            <label id="lbl_theme" for="select_theme"></label>
-            <select id="select_theme">
-                <option value="Dark" selected>Dark</option>
-                <option value="Light">Light</option>
-            </select>
-        </div>
-    </div>
+    
 
     <div class="section-card">
         <h2 id="title_input"></h2>
@@ -189,7 +40,8 @@
 
     <button id="btn_action" class="copy-button btn-action" disabled></button>
 </div>
-
+</main>
+<footer><p>© 2025–2026 Ege Önder. All rights reserved.</p></footer>
 <script>
 const LOCALES = {
     "English": {
@@ -287,7 +139,6 @@ const LOCALES = {
 };
 
 let currentLang = "English";
-let currentTheme = "Dark";
 let currentData = [];
 let activeMode = null;
 
@@ -302,8 +153,6 @@ function t(key, params = {}) {
 function updateLanguage(lang) {
     currentLang = lang;
     document.title = t("title");
-    document.getElementById("lbl_lang").textContent = t("lang_label");
-    document.getElementById("lbl_theme").textContent = t("theme_label");
     document.getElementById("title_input").textContent = t("input_frame");
     document.getElementById("lbl_username").textContent = t("username");
     document.getElementById("lbl_token").textContent = t("token");
@@ -320,20 +169,10 @@ function updateLanguage(lang) {
     }
 }
 
-function applyTheme(theme) {
-    currentTheme = theme;
-    if (theme === "Light") {
-        document.body.classList.add("light-theme");
-    } else {
-        document.body.classList.remove("light-theme");
-    }
-}
 
 function setUIState(isLoading) {
     document.getElementById("btn_opt1").disabled = isLoading;
     document.getElementById("btn_opt2").disabled = isLoading;
-    document.getElementById("select_lang").disabled = isLoading;
-    document.getElementById("select_theme").disabled = isLoading;
 }
 
 function getHeaders() {
@@ -381,8 +220,8 @@ async function fetchNonFollowers() {
     document.getElementById("lbl_status").textContent = t("fetching");
     clearList();
 
-    const following = await fetchAllPages(`https://api.github.com/users/${username}/following`);
-    const followers = await fetchAllPages(`https://api.github.com/users/${username}/followers`);
+    const following = await fetchAllPages(`https://api.github.com/users/${encodeURIComponent(username)}/following`);
+    const followers = await fetchAllPages(`https://api.github.com/users/${encodeURIComponent(username)}/followers`);
 
     if (following !== null && followers !== null) {
         const nonFollowers = Array.from(following).filter(x => !followers.has(x)).sort();
@@ -406,8 +245,8 @@ async function fetchFans() {
     document.getElementById("lbl_status").textContent = t("fetching");
     clearList();
 
-    const following = await fetchAllPages(`https://api.github.com/users/${username}/following`);
-    const followers = await fetchAllPages(`https://api.github.com/users/${username}/followers`);
+    const following = await fetchAllPages(`https://api.github.com/users/${encodeURIComponent(username)}/following`);
+    const followers = await fetchAllPages(`https://api.github.com/users/${encodeURIComponent(username)}/followers`);
 
     if (following !== null && followers !== null) {
         const pendingFollowers = Array.from(followers).filter(x => !following.has(x)).sort();
@@ -421,6 +260,12 @@ async function fetchFans() {
 }
 
 function clearList() {
+    currentData = [];
+    activeMode = null;
+    const b = document.getElementById("btn_action");
+    b.disabled = true;
+    b.onclick = null;
+    b.textContent = t("action_default");
     document.getElementById("user_list").innerHTML = "";
 }
 
@@ -455,6 +300,14 @@ async function executeMassAction(targetList, mode) {
     
     if (!confirm(confirmMsg)) return;
 
+    // The token's owner must match the username the list was built from
+    const name = document.getElementById("entry_username").value.trim().toLowerCase();
+    const me = await fetch("https://api.github.com/user", { headers: getHeaders() }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!me || me.login.toLowerCase() !== name) {
+        alert(Site.tr("The token must belong to the username you entered."));
+        return;
+    }
+
     setUIState(true);
     document.getElementById("lbl_status").textContent = t("processing");
 
@@ -486,15 +339,10 @@ async function executeMassAction(targetList, mode) {
     setUIState(false);
 }
 
-// Event Listeners
-document.getElementById("select_lang").addEventListener("change", (e) => updateLanguage(e.target.value));
-document.getElementById("select_theme").addEventListener("change", (e) => applyTheme(e.target.value));
+const MAP = { en: "English", tr: "Türkçe", de: "Deutsch", zh: "中文" };
+addEventListener("langchange", e => updateLanguage(MAP[e.detail]));
 document.getElementById("btn_opt1").addEventListener("click", fetchNonFollowers);
 document.getElementById("btn_opt2").addEventListener("click", fetchFans);
-
-// Init
-updateLanguage(currentLang);
-applyTheme(currentTheme);
 </script>
 </body>
 </html>

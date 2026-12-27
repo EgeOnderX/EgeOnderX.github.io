@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultra Realistic Physics Simulator - Ege Önder</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js"></script>
+</head>
+<body>
+<nav><a class="brand" href="../../index.html">Ege Önder</a><div class="links"><a href="../../index.html">Home</a><a href="../../fun.html" aria-current="page">Fun</a><a href="../../tools.html">Tools</a><a href="../../about.html">About</a></div></nav>
+<main>
+<h1>Ultra Realistic Physics Simulator</h1>
+<div class="bar">
+<button data-tool="ball" class="on">❄️ Roll snowballs</button><button data-tool="deco">⛄ Decorate snowman</button><button id="clear">Clear</button>
+</div>
+<p class="hint">Press to make a small snowball, then roll it on the snow to grow it. Release with a swipe to throw.</p>
+<canvas></canvas>
+</main>
+<footer><p>© 2025–2026 Ege Önder. All rights reserved.</p></footer>
+<script>
+const c = document.querySelector('canvas'), g = c.getContext('2d'), W = 5;
+let w, h, ground = [], balls = [], bonds = [], flakes = [], bits = [], tool = 'ball', ptr = null, held = null, tick = 0;
+function resize() {
+  w = c.width = c.clientWidth; h = c.height = c.clientHeight;
+  ground = Array.from({ length: Math.ceil(w / W) + 1 }, (_, i) => ground[i] ?? 55);
+  flakes = Array.from({ length: 150 }, () => ({ x: Math.random() * w, y: Math.random() * h, s: 1 + Math.random() * 2 }));
+}
+const surface = x => h - ground[Math.max(0, Math.min(ground.length - 1, Math.round(x / W)))];
+const hit = p => [...balls].reverse().find(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r);
+const unbond = b => bonds = bonds.filter(k => k.a !== b && k.b !== b);
+const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function addSnow(x, area, spread) {
+  const mid = Math.round(x / W), n = Math.max(2, Math.round(spread / W));
+  for (let k = -n; k <= n; k++) if (ground[mid + k] !== undefined) ground[mid + k] += area * (n - Math.abs(k) + 1) / ((n + 1) ** 2 * W);
+}
+// a hard hit crumbles the ball: the snow stays, as lumps and as a mound
+function shatter(b) {
+  unbond(b); balls = balls.filter(o => o !== b);
+  let area = Math.PI * b.r * b.r;
+  if (b.r >= 14) for (const d of [-1, 0, 1]) {
+    const r = b.r * 0.45, x = b.x + d * b.r * 0.9, y = Math.min(b.y, surface(x) - r);
+    balls.push({ r, x, y, px: x - d * 1.6, py: y + 1 });
+    area -= Math.PI * r * r;
+  }
+  addSnow(b.x, area, b.r * 1.6);
+  for (let i = 0; i < b.r; i++) bits.push({ x: b.x, y: b.y, vx: Math.random() * 5 - 2.5, vy: -Math.random() * 3 });
+}
+c.onpointerdown = e => {
+  c.setPointerCapture(e.pointerId); ptr = pos(e);
+  let b = hit(ptr);
+  if (tool === 'deco') { if (b) b.deco = ((b.deco || 0) + 1) % 4; return; }
+  if (!b) {
+    const y = Math.min(ptr.y, surface(ptr.x) - 9);
+    balls.push(b = { r: 9, x: ptr.x, y, px: ptr.x, py: y });
+  }
+  held = b; unbond(b);
+};
+c.onpointermove = e => { if (ptr) ptr = pos(e); };
+c.onpointerup = c.onpointercancel = () => { held = ptr = null; };
+document.querySelectorAll('[data-tool]').forEach(btn => btn.onclick = () => {
+  tool = btn.dataset.tool;
+  document.querySelectorAll('[data-tool]').forEach(o => o.classList.toggle('on', o === btn));
+});
+document.getElementById('clear').onclick = () => { balls = []; bonds = []; bits = []; ground.fill(55); };
+
+function step() {
+  // fresh snow slowly refills the tracks
+  for (let i = 0; i < ground.length; i++) if (ground[i] < 55) ground[i] += 0.035;
+  tick++;
+  for (const b of balls) {
+    const cap = v => Math.max(-22, Math.min(22, v));
+    const vx = cap(b.x - b.px) * 0.995, vy = cap(b.y - b.py) * 0.995;
+    b.px = b.x; b.py = b.y;
+    if (b === held) { b.x += (ptr.x - b.x) * 0.35; b.y += (ptr.y - b.y) * 0.35; }
+    else { b.x += vx; b.y += vy + 0.35; }
+    b.impact = 0; b.ground = false;
+  }
+  for (let n = 0; n < 8; n++) {
+    for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+      const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, over = a.r + b.r - d;
+      if (over <= 0) continue;
+      const ma = a.r * a.r, mb = b.r * b.r, ux = dx / d, uy = dy / d;
+      if (n === 0) {
+        const speed = ((a.x - a.px) - (b.x - b.px)) * ux + ((a.y - a.py) - (b.y - b.py)) * uy;
+        a.impact = Math.max(a.impact, speed * mb / (ma + mb)); b.impact = Math.max(b.impact, speed * ma / (ma + mb));
+        if (speed < 7 && a !== held && b !== held && !bonds.some(k => k.a === a && k.b === b)) bonds.push({ a, b, len: a.r + b.r });
+      }
+      const wa = mb / (ma + mb), wb = ma / (ma + mb);
+      a.x -= ux * over * wa; a.y -= uy * over * wa; b.x += ux * over * wb; b.y += uy * over * wb;
+    }
+    bonds = bonds.filter(k => {
+      const dx = k.b.x - k.a.x, dy = k.b.y - k.a.y, d = Math.hypot(dx, dy) || 0.01;
+      if (d > k.len * 1.15) return false;
+      const f = (d - k.len) / d * 0.5, ma = k.a.r ** 3, mb = k.b.r ** 3, wa = mb / (ma + mb);
+      k.a.x += dx * f * wa; k.a.y += dy * f * wa; k.b.x -= dx * f * (1 - wa); k.b.y -= dy * f * (1 - wa);
+      return true;
+    });
+    for (const b of balls) {
+      b.x = Math.max(b.r, Math.min(w - b.r, b.x));
+      const floor = surface(b.x) - b.r;
+      if (b.y > floor) {
+        if (n === 0) b.impact = Math.max(b.impact, b.y - b.py);
+        b.y = floor; b.py = Math.min(b.py, floor); b.ground = true;
+      }
+    }
+  }
+  for (const b of balls) {
+    const dx = b.x - b.px;
+    b.angle = (b.angle || 0) + dx / b.r;
+    if (!b.ground) continue;
+    const i = Math.max(1, Math.min(ground.length - 2, Math.round(b.x / W)));
+    if (b !== held) {
+      b.px += dx * (0.012 + 0.2 / b.r);
+      const slope = surface((i + 1) * W) - surface((i - 1) * W);
+      if (Math.abs(slope) > 1.5) b.px -= slope * 0.012;
+    }
+    if (Math.abs(dx) > 0.3 && b.r < 90) {
+      let taken = 0;
+      for (const k of [i - 1, i, i + 1]) {
+        const cut = Math.max(0, Math.min(ground[k] - 3, Math.abs(dx) * 0.22));
+        ground[k] -= cut; taken += cut * W;
+      }
+      b.r = Math.sqrt(b.r * b.r + taken / Math.PI);
+      if (taken && tick % 3 === 0) bits.push({ x: b.x - Math.sign(dx) * b.r * 0.7, y: surface(b.x) - 2, vx: -dx * 0.3, vy: -1 - Math.random() * 2 });
+    }
+  }
+  balls.filter(b => b !== held && b.impact > 13 + b.r / 10).forEach(shatter);
+  for (const f of flakes) {
+    f.y += f.s * 0.6; f.x += Math.sin(f.y / 40) * 0.4;
+    if (f.y > surface(f.x)) {
+      const i = Math.round(f.x / W);
+      if (ground[i] < h * 0.25) ground[i] += 0.3;
+      f.y = -5; f.x = Math.random() * w;
+    }
+  }
+  for (let i = 0; i < ground.length - 1; i++) {
+    const diff = ground[i] - ground[i + 1];
+    if (Math.abs(diff) > 4) { const move = (Math.abs(diff) - 4) * 0.25 * Math.sign(diff); ground[i] -= move; ground[i + 1] += move; }
+  }
+  bits = bits.filter(p => { p.vy += 0.25; p.x += p.vx; p.y += p.vy; return p.y < surface(p.x); });
+}
+function disc(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+const grain = Array.from({ length: 140 }, () => [Math.sqrt(Math.random()) * 0.94, Math.random() * 7, Math.random()]);
+function drawBall(b) {
+  g.fillStyle = '#35507733'; g.beginPath(); g.ellipse(b.x + b.r * 0.2, surface(b.x) + 2, b.r, b.r * 0.18, 0, 0, 7); g.fill();
+  const s = g.createRadialGradient(b.x - b.r * 0.4, b.y - b.r * 0.45, b.r * 0.1, b.x, b.y, b.r);
+  s.addColorStop(0, '#fff'); s.addColorStop(0.65, '#e3edf9'); s.addColorStop(1, '#9fb6d6');
+  g.beginPath();
+  for (let k = 0; k <= 36; k++) {
+    const t = k * Math.PI / 18, q = b.r * (1 + Math.sin(k % 36 * 2.7) * 0.022), t2 = t + (b.angle || 0);
+    g.lineTo(b.x + Math.cos(t2) * q, b.y + Math.sin(t2) * q);
+  }
+  g.fillStyle = s; g.fill();
+  for (const [d, t, v] of grain) disc(b.x + Math.cos(t + (b.angle || 0)) * d * b.r, b.y + Math.sin(t + (b.angle || 0)) * d * b.r, 0.6 + v * b.r / 30, v > 0.5 ? '#ffffffd0' : '#8fa8cc55');
+  const { x, y, r } = b;
+  if (b.deco === 1) {
+    disc(x - r / 3, y - r / 4, r / 10, '#222'); disc(x + r / 3, y - r / 4, r / 10, '#222');
+    g.fillStyle = '#f08020'; g.beginPath(); g.moveTo(x, y - r / 12); g.lineTo(x + r * 0.8, y + r / 10); g.lineTo(x, y + r / 6); g.fill();
+    g.fillStyle = '#222'; g.fillRect(x - r * 0.75, y - r * 0.95, r * 1.5, r / 6); g.fillRect(x - r / 2, y - r * 1.6, r, r * 0.7);
+  } else if (b.deco === 2) {
+    g.strokeStyle = '#6b4423'; g.lineWidth = Math.max(2, r / 10); g.beginPath();
+    for (const d of [-1, 1]) { g.moveTo(x + d * r * 0.8, y); g.lineTo(x + d * r * 1.7, y - r / 2); g.moveTo(x + d * r * 1.35, y - r * 0.3); g.lineTo(x + d * r * 1.4, y - r * 0.75); }
+    g.stroke();
+    for (const k of [-0.35, 0, 0.35]) disc(x, y + k * r, r / 11, '#222');
+  } else if (b.deco === 3) {
+    g.fillStyle = '#c62828'; g.fillRect(x - r * 0.75, y - r * 0.8, r * 1.5, r / 4); g.fillRect(x + r / 4, y - r * 0.8, r / 4, r);
+  }
+}
+function draw() {
+  g.clearRect(0, 0, w, h);
+  disc(w - 60, 55, 22, '#fdf6d8');
+  for (const [base, amp, col] of [[0.66, 30, '#4a6590'], [0.76, 22, '#2c466e']]) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w + 20; x += 20) g.lineTo(x, h * base + Math.sin(x / 90 + amp) * amp);
+    g.lineTo(w, h); g.fill();
+  }
+  g.fillStyle = '#17324f';
+  for (let x = 30; x < w; x += 115) for (let k = 0; k < 3; k++) {
+    const y = h * 0.66 + (x % 37) + k * 16, q = 12 + k * 5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + q, y + 26); g.lineTo(x - q, y + 26); g.fill();
+  }
+  for (const f of flakes) disc(f.x, f.y, f.s, f.s > 2 ? '#ffffffee' : '#ffffff88');
+  const snow = g.createLinearGradient(0, h - 90, 0, h);
+  snow.addColorStop(0, '#fff'); snow.addColorStop(1, '#b9cbe6');
+  g.fillStyle = snow; g.beginPath(); g.moveTo(0, h);
+  const soft = ground.map((v, i) => { let sum = 0; for (let k = -3; k <= 3; k++) sum += ground[i + k] ?? v; return sum / 7; });
+  g.lineTo(0, h - soft[0]);
+  for (let i = 1; i < soft.length - 1; i++) g.quadraticCurveTo(i * W, h - soft[i], (i + 0.5) * W, h - (soft[i] + soft[i + 1]) / 2);
+  g.lineTo(w, h - soft[soft.length - 1]); g.lineTo(w, h);
+  g.fill();
+  for (let x = 2; x < w; x += 4) {
+    const top = h - soft[Math.round(x / W)], depth = (x * 37) % 41;
+    disc(x, top + 3 + depth, 0.8, depth % 2 ? '#ffffff' : '#93abd0');
+  }
+  balls.forEach(drawBall);
+  bits.forEach(p => disc(p.x, p.y, 1.8, '#fff'));
+}
+addEventListener('resize', resize);
+addEventListener('DOMContentLoaded', () => { resize(); (function loop() { step(); draw(); requestAnimationFrame(loop); })(); });
+</script>
+</body>
+</html>

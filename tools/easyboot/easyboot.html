@@ -1,246 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Easyboot - Web Edition</title>
-    <style>
-        /* THEME VARIABLES */
-        :root {
-            --bg: #18181b;
-            --panel: #27272a;
-            --text: #f4f4f5;
-            --text-muted: #a1a1aa;
-            --input-bg: #09090b;
-            --accent: #2563eb;
-            --accent-hover: #1d4ed8;
-            --border: #3f3f46;
-            --dropdown-bg: #27272a;
-            --dropdown-hover: #3f3f46;
-            
-            --log-info: #a1a1aa;
-            --log-success: #22c55e;
-            --log-warn: #eab308;
-            --log-err: #ef4444;
-            --log-wait: #38bdf8;
-        }
-
-        [data-theme="white"] {
-            --bg: #f4f4f5;
-            --panel: #ffffff;
-            --text: #18181b;
-            --text-muted: #71717a;
-            --input-bg: #e4e4e7;
-            --accent: #2563eb;
-            --accent-hover: #1d4ed8;
-            --border: #d4d4d8;
-            --dropdown-bg: #ffffff;
-            --dropdown-hover: #e4e4e7;
-            
-            --log-info: #52525b;
-            --log-success: #16a34a;
-            --log-warn: #ca8a04;
-            --log-err: #dc2626;
-            --log-wait: #0284c7;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        /* NAVBAR */
-        .navbar {
-            background-color: var(--panel);
-            border-bottom: 1px solid var(--border);
-            height: 50px;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            gap: 15px;
-        }
-
-        .btn {
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-        .btn:hover { background-color: var(--accent-hover); }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .select-theme {
-            background-color: var(--input-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            outline: none;
-        }
-
-        .nav-link {
-            color: var(--text-muted);
-            text-decoration: underline;
-            margin-left: auto;
-            font-size: 14px;
-            cursor: pointer;
-        }
-        .nav-link:hover { color: var(--accent); }
-
-        /* MAIN LAYOUT */
-        .main-container {
-            display: flex;
-            flex: 1;
-            padding: 20px;
-            gap: 20px;
-            overflow: hidden;
-        }
-
-        /* LEFT PANEL */
-        .left-panel {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            max-width: 450px;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-        .input-group label {
-            font-weight: bold;
-            font-size: 14px;
-        }
-        .input-group input[type="text"] {
-            background-color: var(--input-bg);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 10px;
-            border-radius: 6px;
-            outline: none;
-        }
-        .input-group input[type="text"]:focus {
-            border-color: var(--accent);
-        }
-
-        .checkbox-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 5px;
-        }
-        .checkbox-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .checkbox-item input {
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            accent-color: var(--accent);
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-        }
-        .action-buttons .btn {
-            flex: 1;
-            padding: 12px;
-        }
-
-        /* LOG PANEL */
-        .log-panel {
-            background-color: var(--input-bg);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            flex: 1;
-            padding: 10px;
-            overflow-y: auto;
-            font-family: 'Consolas', 'Courier New', monospace;
-            font-size: 13px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .log-info { color: var(--log-info); }
-        .log-success { color: var(--log-success); }
-        .log-warn { color: var(--log-warn); }
-        .log-err { color: var(--log-err); }
-        .log-wait { color: var(--log-wait); }
-
-        /* RIGHT PANEL */
-        .right-panel {
-            flex: 1;
-            background-color: var(--input-bg);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .preview-header {
-            padding: 15px;
-            font-weight: bold;
-            color: var(--text-muted);
-            border-bottom: 1px solid var(--border);
-            font-size: 14px;
-        }
-        .code-preview {
-            flex: 1;
-            padding: 15px;
-            overflow-y: auto;
-            font-family: 'Consolas', 'Courier New', monospace;
-            font-size: 13px;
-            white-space: pre;
-            color: var(--text);
-            line-height: 1.4;
-        }
-        /* Basit Syntax Highlighting */
-        .asm-comment { color: #22c55e; }
-        .asm-macro { color: var(--accent); }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easyboot - Web Edition</title>
+<link rel="stylesheet" href="../../style.css">
+<script src="../../site.js"></script>
 </head>
 <body>
-
-    <!-- NAVBAR -->
-    <div class="navbar">
-        <select class="select-theme" id="themeSelect">
-            <option value="dark">DARK</option>
-            <option value="white">WHITE</option>
-        </select>
+<nav><a class="brand" href="../../index.html">Ege Önder</a><div class="links"><a href="../../index.html">Home</a><a href="../../fun.html">Fun</a><a href="../../tools.html" aria-current="page">Tools</a><a href="../../about.html">About</a></div></nav>
+<main>
+<h1>Easyboot</h1>
+<div class="toolbar">
+        
         <button class="btn" onclick="simulateBoot()">Boot (QEMU Sim)</button>
-        <a class="nav-link" href="https://github.com/EgeOnderX" target="_blank">GitHub</a>
+        <a class="nav-link" href="https://github.com/EgeOnderX" target="_blank" rel="noopener">GitHub</a>
     </div>
 
-    <!-- MAIN LAYOUT -->
+    
     <div class="main-container">
         
-        <!-- LEFT PANEL -->
+        
         <div class="left-panel">
             <div class="input-group">
                 <label>Welcome String Message:</label>
@@ -270,38 +50,20 @@
             </div>
 
             <div class="log-panel" id="logPanel">
-                <!-- Logs will appear here -->
+                
             </div>
         </div>
 
-        <!-- RIGHT PANEL (PREVIEW) -->
+        
         <div class="right-panel">
             <div class="preview-header">LIVE ASSEMBLY (ASM) PREVIEW</div>
             <div class="code-preview" id="codePreview"></div>
         </div>
 
     </div>
-
-    <script>
-        // --- THEME LOGIC ---
-        const themeSelect = document.getElementById('themeSelect');
-        const savedTheme = localStorage.getItem('easyboot_theme') || 'dark';
-        
-        if (savedTheme === 'white') {
-            document.body.setAttribute('data-theme', 'white');
-            themeSelect.value = 'white';
-        }
-
-        themeSelect.addEventListener('change', (e) => {
-            const theme = e.target.value;
-            if (theme === 'white') {
-                document.body.setAttribute('data-theme', 'white');
-            } else {
-                document.body.removeAttribute('data-theme');
-            }
-            localStorage.setItem('easyboot_theme', theme);
-        });
-
+</main>
+<footer><p>© 2025–2026 Ege Önder. All rights reserved.</p></footer>
+<script>
         // --- LOG SYSTEM ---
         const logPanel = document.getElementById('logPanel');
         function addLog(msg, type = "info") {
@@ -333,6 +95,8 @@
             const a20_macro = ui.a20.checked ? "1" : "0";
             const pmode_macro = ui.prot.checked ? "1" : "0";
 
+            // Quote-safe, length-limited NASM strings (boot sector is 512 bytes)
+            const q = v => v.slice(0, 60).replace(/'/g, "', 39, '");
             let asm = `; ==========================================
 ; Generated by Easyboot Bootloader Generator
 ; ==========================================
@@ -366,13 +130,13 @@ start:
     call enable_a20
 %endif
 
+    ; Load kernel (message only)
+    mov si, msg_load
+    call print_string
+
 %if PROTECTED_MODE == 1
     call switch_to_pm
 %endif
-
-    ; Load kernel
-    mov si, msg_load
-    call print_string
     jmp $
 
 print_string:
@@ -443,9 +207,9 @@ disk_error:
     call print_string
     jmp $
 
-msg_welcome  db '${ui.welcome.value}', 13, 10, 0
-msg_load     db 'Loading ${ui.kernel.value}...', 13, 10, 0
-msg_disk_err db '${ui.diskErr.value}', 13, 10, 0
+msg_welcome  db '${q(ui.welcome.value)}', 13, 10, 0
+msg_load     db 'Loading ${q(ui.kernel.value)}...', 13, 10, 0
+msg_disk_err db '${q(ui.diskErr.value)}', 13, 10, 0
 
 times 510-($-$$) db 0
 dw 0xaa55`;
@@ -457,13 +221,10 @@ dw 0xaa55`;
         function updatePreview() {
             let rawCode = generateASM();
             
-            // Basic regex coloring for display
-            let coloredCode = rawCode
-                .replace(/;/g, '&#59;') // escape semicolons first to avoid html entity collision
-                .replace(/^(&#59;.*)$/gm, '<span class="asm-comment">$1</span>')
+            const safe = rawCode.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            ui.preview.innerHTML = safe
+                .replace(/^(;.*)$/gm, '<span class="asm-comment">$1</span>')
                 .replace(/(%define|%if|%endif)/g, '<span class="asm-macro">$1</span>');
-                
-            ui.preview.innerHTML = coloredCode;
         }
 
         // --- EVENT LISTENERS FOR LIVE UPDATE ---

@@ -1,113 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ege Önder - Home</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ege Önder - Home</title>
+<link rel="stylesheet" href="style.css">
+<script src="site.js"></script>
 </head>
 <body>
-
-<!-- Top Navigation -->
-<nav>
-    <a href="https://github.com/EgeOnderX" target="_blank">GitHub</a>
-    <a href="projects.html">Projects</a>
-    <a href="fun.html">Fun</a>
-    <a href="tools.html">Tools</a>
-    <a href="about.html">About</a>
-</nav>
-
-<!-- Header & Profile -->
-<header>
-    <img src="https://github.com/user-attachments/assets/6a82a9bd-04b0-4ed8-bf4c-cac5479cf905" alt="Ege Önder">
-    <div class="intro">
-        <h1>👋 Hi, I’m Ege Önder (@EgeOnderX)</h1>
-        <p>A curious mind exploring everything from low-level computing to artificial intelligence. Always building, breaking, blowing things up and learning.</p>
-    </div>
-</header>
-
+<nav><a class="brand" href="index.html">Ege Önder</a><div class="links"><a href="index.html" aria-current="page">Home</a><a href="fun.html">Fun</a><a href="tools.html">Tools</a><a href="about.html">About</a></div></nav>
 <main>
-    <!-- News Section -->
-    <section id="news" class="section-card">
+<div class="hero"><img src="https://avatars.githubusercontent.com/u/209225661?v=4" alt="" class="avatar"><h1>Hi, I’m Ege Önder (@EgeOnderX)</h1>
+<p>A curious mind exploring everything from low-level computing to artificial intelligence. Always building, breaking, blowing things up and learning.</p></div>
+<section id="news" class="section-card">
         <h2>📰 News</h2>
         <div id="newsContent">Loading...</div>
     </section>
-    
-    <style>
-    /* News kartları eski .news-item stiline uygun */
-    #newsContent {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-    .news-item {
-        border: 1px solid #ccc;
-        border-radius: 8px;
-        padding: 10px 15px;
-        background-color: #1e1e1e;       /* Koyu arka plan */
-        box-shadow: 1px 1px 5px rgba(0,0,0,0.05);
-    }
-    .news-item .repo {
-        font-weight: bold;
-        color: #2980b9;
-    }
-    .news-item .version {
-        font-style: italic;
-        color: #7f8c8d;
-    }
-    .news-item a {
-        color: #e74c3c;
-        text-decoration: none;
-        margin-left: 5px;
-    }
-    .news-item a:hover {
-        text-decoration: underline;
-    }
-    </style>
-    
-<script>
-const username = "EgeOnderX";
-const excludedRepos = ["Ownderline"];
-const newsContent = document.getElementById("newsContent");
-
-fetch(`https://api.github.com/users/${username}/repos`)
-  .then(res => res.json())
-  .then(repos => {
-    newsContent.innerHTML = ""; // Loading yazısını temizle
-
-    repos.forEach(repo => {
-      if (excludedRepos.includes(repo.name)) return; // Hariç tut
-
-      fetch(`https://api.github.com/repos/${username}/${repo.name}/releases/latest`)
-        .then(res => res.status === 404 ? null : res.json())
-        .then(release => {
-          if (release) {
-            const div = document.createElement("div");
-            div.classList.add("news-item");
-            div.innerHTML = `
-              <div class="repo">${repo.name}</div>
-              <div class="version">
-                ${release.tag_name} Released! — 
-                <a href="${release.html_url}" target="_blank" class="copy-button">View Release</a>
-              </div>
-            `;
-            newsContent.appendChild(div);
-          }
-        })
-        .catch(err => console.error(err));
-    });
-  })
-  .catch(err => {
-    newsContent.innerHTML = "Error: " + err;
-  });
-</script>
+<h2 id="projects">Projects</h2>
+<input type="search" class="search" placeholder="Search projects..." aria-label="Search projects">
+<div class="grid" id="projectList"></div>
 </main>
-<footer>
-  <p>© 2025 Ege Önder. All rights reserved.</p>
-  <small>
-    This website and all content, design, images, and code are the exclusive property of Ege Önder.<br>
-    No part of this website may be copied, modified, distributed, or used without express written permission.
-  </small>
-</footer>
+<footer><p>© 2025–2026 Ege Önder. All rights reserved.</p></footer>
+<script>
+const user = "EgeOnderX", box = document.getElementById("newsContent");
+const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+let data, limit = 6;
+const el = (tag, text, parent) => { const e = document.createElement(tag); e.textContent = text; parent?.append(e); return e; };
+function card(title, meta, body, url, label) {
+  const d = el("article", "", box); d.className = "news-item";
+  el("strong", title, d); el("small", meta, d); el("p", body, d);
+  const a = el("a", label, d); a.href = url; a.target = "_blank"; a.rel = "noopener";
+}
+function render() {
+  if (!data) return;
+  const date = v => new Date(v).toLocaleDateString(Site.lang, { day: "numeric", month: "long", year: "numeric" });
+  box.textContent = "";
+  el("h3", "Latest releases", box);
+  if (!data.releases.length) el("p", "No releases yet.", box);
+  for (const r of data.releases.slice(0, limit))
+    card(`${r.repo} ${r.tag}`, `${date(r.date)} · ${r.downloads} ${Site.tr("downloads")}`, r.notes, r.url, "View release");
+  el("h3", "Recently updated", box);
+  for (const r of data.repos.slice(0, limit))
+    card(r.name, [date(r.date), r.language, `★ ${r.stars}`].filter(Boolean).join(" · "), r.text || "No description provided.", r.url, "View on GitHub");
+  more.hidden = limit >= Math.max(data.releases.length, data.repos.length);
+}
+const more = el("button", "Show more"); more.id = "more"; more.className = "copy-button"; more.hidden = true;
+box.after(more);
+more.onclick = () => { limit += 6; render(); };
+addEventListener("langchange", render);
+(async () => {
+  try {
+    try { const c = JSON.parse(localStorage.getItem("news2")); if (Date.now() - c.at < 36e5) data = c; } catch {}
+    if (!data) {
+      const all = (await json(`https://api.github.com/users/${user}/repos?sort=pushed&per_page=100`)).filter(r => !r.fork && r.name !== "Ownderline");
+      const lists = await Promise.all(all.slice(0, 12).map(r => json(`https://api.github.com/repos/${user}/${r.name}/releases?per_page=3`)
+        .then(l => l.map(x => ({ repo: r.name, tag: x.tag_name, url: x.html_url, date: x.published_at,
+          downloads: x.assets.reduce((n, a) => n + a.download_count, 0),
+          notes: (x.body || "").replace(/[#*`>]/g, "").trim().slice(0, 220) }))).catch(() => [])));
+      data = { at: Date.now(), releases: lists.flat().sort((a, b) => b.date.localeCompare(a.date)),
+        repos: all.map(r => ({ name: r.name, url: r.html_url, date: r.pushed_at, language: r.language, stars: r.stargazers_count, text: r.description })) };
+      try { localStorage.setItem("news2", JSON.stringify(data)); } catch {}
+    }
+    render();
+  } catch { box.textContent = "Could not load data from GitHub. Try again later."; }
+})();
+</script>
+<script>
+(() => {
+  let list = [{"name": "Conflicts-of-Units", "html_url": "https://github.com/EgeOnderX/Conflicts-of-Units", "description": "Real-time pausable grand strategy and wargame running in the browser with HTML5 Canvas and ES6 modules.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "LLM-Context-Cleaner", "html_url": "https://github.com/EgeOnderX/LLM-Context-Cleaner", "description": "", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "CCORE-X32-BOOTLOADER", "html_url": "https://github.com/EgeOnderX/CCORE-X32-BOOTLOADER", "description": "A bootloader for CCORE Operating System.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "Code-Atlas", "html_url": "https://github.com/EgeOnderX/Code-Atlas", "description": "A lightweight local codebase explorer with AI-powered code explanations via Ollama.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "SnakeOS", "html_url": "https://github.com/EgeOnderX/SnakeOS", "description": "A 16-bit x86 Assembly Snake game fitting in a 512-byte boot sector.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "PY-DOS-on-ESP32", "html_url": "https://github.com/EgeOnderX/PY-DOS-on-ESP32", "description": "A lightweight command-line OS ported to MicroPython for ESP32 boards.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "EgeOnderX", "html_url": "https://github.com/EgeOnderX/EgeOnderX", "description": "A Python, Basic guy. Just a bit of C++.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "CCORE-X86", "html_url": "https://github.com/EgeOnderX/CCORE-X86", "description": "A 32-bit bare-metal kernel and graphical desktop for x86.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "MiniPyEngine", "html_url": "https://github.com/EgeOnderX/MiniPyEngine", "description": "A Python and OpenGL 3D FPS engine with a native level editor.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "PY-DOS", "html_url": "https://github.com/EgeOnderX/PY-DOS", "description": "A retro terminal operating system simulation written in Python.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "EgeOnderX.github.io", "html_url": "https://github.com/EgeOnderX/EgeOnderX.github.io", "description": "Configs. Projects. Mumbo-jumbos.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "Github-follower-manager", "html_url": "https://github.com/EgeOnderX/Github-follower-manager", "description": "A multi-language desktop tool to manage GitHub followers.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "Easyboot", "html_url": "https://github.com/EgeOnderX/Easyboot", "description": "A Pygame GUI to configure and compile custom x86 bootloaders.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "CortexLite", "html_url": "https://github.com/EgeOnderX/CortexLite", "description": "A fully offline neural text generation model built with NumPy.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "DumbGpt", "html_url": "https://github.com/EgeOnderX/DumbGpt", "description": "A tiny offline N-gram language model in Python.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "Espy32", "html_url": "https://github.com/EgeOnderX/Espy32", "description": "An operating system for ESP32 that runs Python scripts.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "PyLogic", "html_url": "https://github.com/EgeOnderX/PyLogic", "description": "An interactive logic gate simulator.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "Just-boot-bro", "html_url": "https://github.com/EgeOnderX/Just-boot-bro", "description": "The smallest bootable images that run an infinite loop.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "MiniCraft-2.5D", "html_url": "https://github.com/EgeOnderX/MiniCraft-2.5D", "description": "A lightweight block-based sandbox in Python and Pygame.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "ESP32-NetEater", "html_url": "https://github.com/EgeOnderX/ESP32-NetEater", "description": "An ESP32 prototype that continuously generates internet traffic.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "egeonderx-asistant", "html_url": "https://github.com/EgeOnderX/egeonderx-asistant", "description": "Assistant of Ege Önder.", "language": "", "stargazers_count": null, "forks_count": null}, {"name": "CLIDrawPy", "html_url": "https://github.com/EgeOnderX/CLIDrawPy", "description": "A tiny library for drawing and animating ASCII shapes in the terminal.", "language": "", "stargazers_count": null, "forks_count": null}];
+  const grid = document.getElementById("projectList"), input = document.querySelector(".search");
+  const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  function show() {
+    const q = input.value.toLowerCase();
+    grid.innerHTML = list.filter(r => `${r.name} ${r.description || ""}`.toLowerCase().includes(q)).map(r => `<a class="card project-card" href="${esc(r.html_url)}" target="_blank" rel="noopener"><h3>${esc(r.name)}</h3><p>${esc(r.description || "No description provided.")}</p>${r.stargazers_count == null ? "" : `<small>${esc(r.language || "")} · ★ ${r.stargazers_count} · ⑂ ${r.forks_count}</small>`}</a>`).join("") || "<p>No matching projects found.</p>";
+  }
+  input.oninput = show;
+  show();
+  fetch("https://api.github.com/users/EgeOnderX/repos?sort=updated&per_page=100").then(r => r.ok ? r.json() : null).then(d => {
+    if (d) { list = d.filter(r => !r.fork && r.name !== "Ownderline"); show(); }
+  }).catch(() => {});
+})();
+</script>
 </body>
 </html>
